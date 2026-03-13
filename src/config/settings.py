@@ -124,6 +124,7 @@ BOROS_MIN_HOLD_HOURS_BEFORE_TP = 2.0   # Don't exit via TP/trailing before 2h ho
 # If running prod live, start a separate bridge: PORT=3002 node dist/server.js
 BOROS_SDK_BRIDGE_URL = os.getenv("BOROS_SDK_BRIDGE_URL", "http://localhost:3002")
 BOROS_SDK_BRIDGE_TIMEOUT = 30
+SDK_BRIDGE_API_KEY = os.getenv("SDK_BRIDGE_API_KEY", "")
 
 # Boros REST API (direct — for position tracking, PNL, collateral queries)
 BOROS_API_BASE_URL = "https://api.boros.finance/core"

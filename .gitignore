@@ -1,7 +1,7 @@
 # Secrets
 .env
-.env.boros
-.env.local
+.env.*
+!.env.example
 
 # Python
 __pycache__/

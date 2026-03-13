@@ -13,6 +13,7 @@ from urllib.parse import urljoin
 from ..config.settings import (
     BOROS_SDK_BRIDGE_URL, BOROS_SDK_BRIDGE_TIMEOUT,
     BOROS_API_BASE_URL, BOROS_WALLET_ADDRESS, BOROS_ACCOUNT_ID,
+    SDK_BRIDGE_API_KEY,
 )
 
 
@@ -447,6 +448,8 @@ class BorosSDKWrapper:
         self.base_url = base_url or BOROS_SDK_BRIDGE_URL
         self.timeout = timeout or BOROS_SDK_BRIDGE_TIMEOUT
         self.session = requests.Session()
+        if SDK_BRIDGE_API_KEY:
+            self.session.headers['x-api-key'] = SDK_BRIDGE_API_KEY
         
     def health_check(self) -> bool:
         """Check if SDK bridge is running"""

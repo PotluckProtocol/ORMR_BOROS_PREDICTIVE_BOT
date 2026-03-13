@@ -23,9 +23,29 @@ import { BorosMarket, Position, OpenPositionRequest, ClosePositionRequest, ApiRe
 
 const app = express();
 const PORT = parseInt(process.env.PORT || '3001', 10);
+const SDK_BRIDGE_API_KEY = process.env.SDK_BRIDGE_API_KEY || '';
 
-app.use(cors());
+// CORS: only allow localhost origins (Python bot runs on the same machine)
+app.use(cors({
+  origin: [
+    'http://localhost:3001',
+    'http://localhost:3002',
+    'http://127.0.0.1:3001',
+    'http://127.0.0.1:3002',
+  ],
+}));
 app.use(express.json());
+
+// API key auth middleware — skip for /health so monitoring still works unauthenticated
+app.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path === '/health') return next();
+  if (!SDK_BRIDGE_API_KEY) return next(); // no key configured = auth disabled (dev mode)
+  const provided = req.headers['x-api-key'];
+  if (provided !== SDK_BRIDGE_API_KEY) {
+    return res.status(401).json({ success: false, error: 'Unauthorized' });
+  }
+  next();
+});
 
 // ---------------------------------------------------------------------------
 // SDK Initialization
@@ -106,6 +126,13 @@ const positionStore: Map<string, Position> = new Map();
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Sanitize errors — log details server-side, return generic message to caller */
+function sanitizeError(error: unknown, context: string): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  console.error(`[${context}] ${detail}`);
+  return `${context} failed`;
+}
 
 /** Convert SDK MarketResponse → BorosMarket (Python-compatible schema) */
 function sdkMarketToBorosMarket(m: any): BorosMarket & { numericMarketId: number; tokenId: number } {
@@ -228,7 +255,7 @@ app.get('/markets', async (_req: Request, res: Response<ApiResponse<any[]>>) => 
     const mockMarkets = getMockMarkets();
     return res.json({ success: true, data: mockMarkets });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -253,7 +280,7 @@ app.get('/market/:marketId', async (req: Request, res: Response<ApiResponse<any>
     }
     return res.json({ success: true, data: found });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -308,7 +335,7 @@ app.get('/market-data/:numericMarketId', async (req: Request, res: Response<ApiR
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -334,7 +361,7 @@ app.get('/order-book/:numericMarketId', async (req: Request, res: Response<ApiRe
     // Mock fallback — empty book; Python side treats null bid/ask as no-spread-data
     return res.json({ success: true, data: { bids: [], asks: [], marketId: numericId } });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -442,7 +469,7 @@ app.post('/open-position', async (req: Request, res: Response<ApiResponse<Positi
 
     return res.json({ success: true, data: position });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -518,7 +545,7 @@ app.post('/close-position', async (req: Request, res: Response<ApiResponse<{ clo
 
     return res.json({ success: true, data: { closed: true, pnl: closingPnl } });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -527,7 +554,7 @@ app.get('/positions', (_req: Request, res: Response<ApiResponse<Position[]>>) =>
   try {
     res.json({ success: true, data: Array.from(positionStore.values()) });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -621,7 +648,7 @@ app.get('/positions/live', async (_req: Request, res: Response<ApiResponse<any>>
 
     return res.json({ success: true, data: { positions } });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -634,7 +661,7 @@ app.get('/position/:positionId', (req: Request, res: Response<ApiResponse<Positi
     }
     return res.json({ success: true, data: position });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -662,7 +689,7 @@ app.get('/collateral', async (_req: Request, res: Response<ApiResponse<any>>) =>
     }));
     return res.json({ success: true, data: mockCollateral });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -694,7 +721,7 @@ app.get('/raw-market/:numericMarketId', async (req: Request, res: Response<ApiRe
     }
     return res.json({ success: true, data: { mock: true, market: mock } });
   } catch (error) {
-    res.status(500).json({ success: false, error: String(error) });
+    res.status(500).json({ success: false, error: sanitizeError(error, 'Request') });
   }
 });
 
@@ -702,8 +729,10 @@ app.get('/raw-market/:numericMarketId', async (req: Request, res: Response<ApiRe
 // Start
 // ---------------------------------------------------------------------------
 
-app.listen(PORT, () => {
-  console.log(`Boros SDK Bridge running on port ${PORT} [mode: ${sdkMode}]`);
-  console.log(`Health: http://localhost:${PORT}/health`);
-  console.log(`Markets: http://localhost:${PORT}/markets`);
+// Bind to localhost only — never expose the bridge to the network
+app.listen(PORT, '127.0.0.1', () => {
+  console.log(`Boros SDK Bridge running on 127.0.0.1:${PORT} [mode: ${sdkMode}]`);
+  console.log(`Auth: ${SDK_BRIDGE_API_KEY ? 'API key required' : 'DISABLED (set SDK_BRIDGE_API_KEY to enable)'}`);
+  console.log(`Health: http://127.0.0.1:${PORT}/health`);
+  console.log(`Markets: http://127.0.0.1:${PORT}/markets`);
 });
