@@ -1,0 +1,18 @@
+# ORMR — Python 3.10+
+
+# Core
+requests>=2.31.0
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+
+# Data
+cachetools>=5.3.0
+diskcache>=5.6.0
+pandas>=2.1.0
+numpy>=1.26.0
+
+# WebSocket (HL live funding + prices)
+websocket-client>=1.7.0
+
+# Async
+aiohttp>=3.9.0
