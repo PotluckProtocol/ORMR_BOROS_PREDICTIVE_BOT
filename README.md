@@ -7,7 +7,11 @@
   \____/|_|  \_\_|  |_|_|  \_\
 
   オルムル ~ Funding Rate Serpent
+  ─────────────────────────────
+  By @DraculaPresley
 ```
+
+[![X (Twitter)](https://img.shields.io/badge/@DraculaPresley-000000?style=flat&logo=x&logoColor=white)](https://x.com/draculapresley)
 
 # ORMR
 
@@ -224,6 +228,95 @@ Additional markets (ETH, SOL, etc.) can be enabled in `src/config/settings.py`.
 |   +-- strategies/         Trading strategy implementations
 +-- data/                   Runtime logs & state (gitignored)
 ```
+
+---
+
+## Configuration Reference
+
+All parameters live in `src/config/settings.py`. Here are the key tunables:
+
+### Entry Thresholds
+
+| Parameter | Default | Description |
+|---|---|---|
+| `BOROS_MIN_EDGE_BPS` | 100 | Minimum rate edge (bps) to consider any trade |
+| `LONG_YU_MIN_EDGE_BPS` | 600 | Higher bar for directional LONG YU entries (noisier) |
+| `CARRY_ENTRY_THRESHOLD_BPS` | 700 | BTC carry entry — fixed vs floating spread required |
+| `CARRY_ENTRY_THRESHOLD_BPS_XAU` | 800 | XAU carry entry — wider due to thinner order book |
+| `BOROS_MAX_ENTRY_SPREAD_BPS` | 50 | Skip market if bid/ask spread exceeds this |
+| `VOL_EXPANSION_THRESHOLD` | 1.3 | Synth forecast/realized ratio to trigger vol flip |
+| `LIQUIDATION_PROB_THRESHOLD` | 0.65 | Cascade probability to trigger liq catalyst |
+
+### Position Sizing
+
+| Parameter | Default | Description |
+|---|---|---|
+| `BOROS_MAX_POSITION_USD` | 500 | Hard cap per position (USD) |
+| `BOROS_DEFAULT_LEVERAGE` | 2 | Default leverage (overridden per-asset) |
+| `CARRY_POSITION_SIZE_PCT` | 0.33 | % of capital per carry trade |
+| `MAX_TOTAL_EXPOSURE_PCT` | 1.32 | Max total exposure across all positions |
+| `DYNAMIC_SIZING_ENABLED` | True | Scale position size with account growth |
+
+### Risk / Stop Losses
+
+| Parameter | Default | Description |
+|---|---|---|
+| `MAX_UNREALIZED_LOSS_PCT` | 8.0 | Hard stop — close if loss exceeds 8% of collateral |
+| `STOP_LOSS_TIME_HOURS` | 48 | Max hold time before forced exit |
+| `DAILY_MAX_LOSS_PCT` | 5.0 | Circuit breaker — no new trades after this daily loss |
+| `TRAILING_TP_DRAWBACK_PCT` | 20.0 | Close if P&L drops 20% from peak |
+| `EMERGENCY_PNL_DRAWBACK_PCT` | 60.0 | Emergency exit if P&L drops 60% from peak |
+| `STOP_LOSS_EDGE_DECAY_BPS` | 50 | Close carry if edge drops below 50bps |
+| `FUNDING_REVERSAL_THRESHOLD` | 0.5 | Close if funding reverses 50% against entry |
+
+### Hold Time Gates
+
+| Parameter | Default | Description |
+|---|---|---|
+| `BOROS_MIN_HOLD_HOURS_BEFORE_TP` | 2.0 | No TP/trailing exit before 2h (recover opening fee) |
+| `MIN_HOLD_HOURS_BEFORE_RATE_STOP` | 5.0 | No rate-based stop before 5h (funding noise filter) |
+| `MIN_HOLD_HOURS_BEFORE_EDGE_DECAY` | 3.0 | No edge-decay stop before 3h |
+| `FLIP_GRACE_PERIOD_HOURS` | 6.0 | Wide stop allowance for flip/liq trades during grace |
+
+### Cooldowns
+
+| Parameter | Default | Description |
+|---|---|---|
+| `EDGE_DECAY_COOLDOWN_HOURS` | 2.0 | Block re-entry after edge-decay stop |
+| `FUNDING_STOP_COOLDOWN_HOURS` | 1.5 | Block re-entry after funding stop |
+| `REENTRY_COOLDOWN_AFTER_STOP_HOURS` | 1.0 | Block re-entry after any hard stop |
+| `FLIP_COOLDOWN_HOURS` | 4.0 | Minimum time between position flips |
+| `PRED_STOP_COOLDOWN_HOURS` | 2.0 | Block re-entry after prediction stop |
+
+### Synth API Budget
+
+| Parameter | Default | Description |
+|---|---|---|
+| `SYNTH_DAILY_CALL_LIMIT` | 750 | Max Synth API calls per day |
+| `SYNTH_SCANNING_REFRESH_SEC` | 3600 | Vol/prediction refresh while scanning (1h) |
+| `SYNTH_LIQ_ACTIVE_REFRESH_SEC` | 300 | Liquidation refresh with active position (5min) |
+| `SYNTH_CACHE_TTL_STABLE_HOURS` | 1.0 | Cache TTL for 24h vol forecast |
+| `SYNTH_CACHE_TTL_HIGH_HOURS` | 0.5 | Cache TTL for 1h vol forecast |
+
+### Failsafes
+
+| Parameter | Default | Description |
+|---|---|---|
+| `ORACLE_MAX_FAILURES` | 3 | Consecutive oracle failures before wind-down |
+| `SDK_MAX_FAILURES` | 3 | Consecutive SDK failures before pausing opens |
+| `WIND_DOWN_FORCE_CLOSE_HOURS` | 2.0 | Force-close positions after oracle outage (hours) |
+| `WS_VELOCITY_EXIT_PCT_CARRY` | 1.5 | Close carry on 1.5% adverse price move in 2min |
+| `WS_VELOCITY_EXIT_PCT_DIRECTIONAL` | 2.5 | Close flip/liq on 2.5% adverse move |
+
+### Execution
+
+| Parameter | Default | Description |
+|---|---|---|
+| `DRY_RUN` | True | Paper trading mode — set `false` for live |
+| `TRADABLE_ASSETS` | `["BTC", "XAU"]` | Active markets |
+| `PREFERRED_VENUES` | `["Hyperliquid"]` | Permitted Boros settlement venues |
+| `TELEGRAM_NOTIFICATIONS` | True | Enable Telegram alerts |
+| `TELEGRAM_INTERVAL_MINUTES` | 30 | Portfolio snapshot frequency |
 
 ---
 
